@@ -1,0 +1,7 @@
+flask
+flask-cors
+pandas
+google-generativeai
+python-dotenv
+pypdf
+gunicorn

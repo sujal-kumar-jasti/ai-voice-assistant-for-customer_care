@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robodarshan AI Support</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .mic-active { animation: pulse 1.5s infinite; background-color: #ef4444; box-shadow: 0 0 15px #ef4444; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Typing Dots Animation */
+        .typing-indicator span { display: inline-block; width: 6px; height: 6px; background-color: #9ca3af; border-radius: 50%; animation: type 1s infinite; margin: 0 2px; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes type { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    </style>
+</head>
+<body class="bg-gray-900 text-white h-screen flex flex-col items-center justify-center font-sans">
+
+    <div class="w-full max-w-md bg-gray-800 h-full md:h-[90vh] md:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-gray-700 relative">
+        
+        <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between shadow-lg z-10">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                    <i class="fa-solid fa-headset text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg">AI Support</h1>
+                    <p class="text-xs text-blue-200 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-green-400"></span> Online
+                    </p>
+                </div>
+            </div>
+            <button onclick="location.reload()" class="text-white/50 hover:text-white transition"><i class="fa-solid fa-rotate-right"></i></button>
+        </div>
+
+        <div id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar scroll-smooth relative">
+            <div class="flex justify-start">
+                <div class="bg-gray-700 p-3 rounded-2xl rounded-tl-none max-w-[85%] text-sm text-gray-200 shadow-md">
+                    Hello! I'm ready. Click the mic to speak.
+                </div>
+            </div>
+            <div id="interim-result" class="hidden text-gray-400 text-xs text-center italic mt-2 animate-pulse"></div>
+        </div>
+
+        <div class="p-4 bg-gray-800 border-t border-gray-700">
+            <div id="status-text" class="text-center text-xs text-gray-400 mb-2 h-4 font-mono uppercase tracking-widest">READY</div>
+
+            <div class="flex items-center gap-3">
+                <input type="text" id="text-input" placeholder="Type or Speak..." 
+                    class="flex-1 bg-gray-700 text-white rounded-full px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm transition-all">
+                
+                <button id="mic-btn" class="w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-500 flex items-center justify-center shadow-lg transition-all transform hover:scale-105 active:scale-95">
+                    <i class="fa-solid fa-microphone text-xl"></i>
+                </button>
+
+                <button id="stop-btn" class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center shadow-lg transition-all transform hover:scale-105 active:scale-95" title="Stop Speaking">
+                    <i class="fa-solid fa-stop text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const micBtn = document.getElementById('mic-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const statusText = document.getElementById('status-text');
+        const textInput = document.getElementById('text-input');
+        const interimDiv = document.getElementById('interim-result');
+
+        // SPEECH RECOGNITION SETUP
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) alert("Your browser does not support Voice AI. Please use Chrome.");
+        
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.continuous = false; 
+        recognition.interimResults = true; // Shows text while speaking
+
+        let isListening = false;
+
+        //  1. MIC CONTROLS
+        micBtn.addEventListener('click', () => {
+            if (isListening) {
+                recognition.stop();
+            } else {
+                window.speechSynthesis.cancel();
+                try {
+                    recognition.start();
+                } catch(e) { console.warn("Mic already active"); }
+            }
+        });
+
+        stopBtn.addEventListener('click', () => {
+            window.speechSynthesis.cancel();
+            recognition.stop();
+            resetUI();
+            statusText.innerText = "STOPPED";
+        });
+
+        // 2. INTELLIGENT EVENT HANDLERS
+        
+        recognition.onstart = () => {
+            isListening = true;
+            micBtn.classList.add('mic-active');
+            statusText.innerText = "LISTENING...";
+            statusText.classList.add('text-red-400');
+            interimDiv.innerText = "";
+            interimDiv.classList.remove('hidden');
+        };
+
+        recognition.onend = () => {
+            isListening = false;
+            micBtn.classList.remove('mic-active');
+            statusText.classList.remove('text-red-400');
+            if (statusText.innerText === "LISTENING...") {
+                statusText.innerText = "READY";
+            }
+            interimDiv.classList.add('hidden');
+        };
+
+        
+        recognition.onspeechend = () => {
+            statusText.innerText = "PROCESSING...";
+            recognition.stop();
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = Array.from(event.results)
+                .map(result => result[0].transcript)
+                .join('');
+
+            interimDiv.innerText = transcript + "...";
+
+            if (event.results[0].isFinal) {
+                interimDiv.innerText = "";
+                
+                if (transcript.trim().length > 0) {
+                    addMessage(transcript, 'user');
+                    sendToBackend(transcript);
+                } else {
+                    statusText.innerText = "READY";
+                }
+            }
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Mic Error:", event.error);
+            resetUI();
+            statusText.innerText = event.error === 'no-speech' ? "NO SPEECH" : "ERROR";
+        };
+
+      
+        async function sendToBackend(message) {
+            statusText.innerText = "AI THINKING...";
+            const typingId = addTypingIndicator();
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                const data = await response.json();
+                removeTypingIndicator(typingId);
+
+                addMessage(data.response, 'bot');
+                speak(data.response); 
+                if (data.visuals) {
+                    try {
+                        renderProductCards(JSON.parse(data.visuals));
+                    } catch(e) { console.error("JSON Error", e); }
+                }
+                statusText.innerText = "READY";
+
+            } catch (error) {
+                removeTypingIndicator(typingId);
+                console.error(error);
+                statusText.innerText = "ERROR";
+                addMessage("Server connection failed.", 'bot');
+            }
+        }
+
+        //  4. TEXT TO SPEECH
+        function speak(text) {
+            if (!text) return;
+            
+           
+            window.speechSynthesis.cancel();
+
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0; 
+            utterance.pitch = 1.0;
+
+            utterance.onstart = () => { statusText.innerText = "SPEAKING..."; };
+            utterance.onend = () => { statusText.innerText = "READY"; };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+            function resetUI() {
+            isListening = false;
+            micBtn.classList.remove('mic-active');
+            interimDiv.classList.add('hidden');
+        }
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `flex justify-${sender === 'user' ? 'end' : 'start'} fade-in`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = `p-3 rounded-2xl max-w-[85%] shadow-md text-sm leading-relaxed ${
+                sender === 'user' 
+                ? 'bg-blue-600 text-white rounded-tr-none' 
+                : 'bg-gray-700 text-gray-200 rounded-tl-none border border-gray-600'
+            }`;
+            bubble.innerText = text;
+            
+            div.appendChild(bubble);
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function addTypingIndicator() {
+            const id = "typing-" + Date.now();
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = "flex justify-start fade-in";
+            div.innerHTML = `
+                <div class="bg-gray-700 p-3 rounded-2xl rounded-tl-none border border-gray-600 shadow-md">
+                    <div class="typing-indicator"><span></span><span></span><span></span></div>
+                </div>`;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return id;
+        }
+
+        function removeTypingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function renderProductCards(products) {
+            const container = document.createElement('div');
+            container.className = "flex gap-4 overflow-x-auto p-2 no-scrollbar fade-in py-4";
+            
+            products.forEach(prod => {
+                const card = document.createElement('div');
+                card.className = "min-w-[160px] max-w-[160px] bg-gray-800 rounded-xl p-3 shadow-lg flex flex-col border border-gray-700 hover:border-blue-500 transition cursor-pointer group";
+                card.onclick = () => {
+                    textInput.value = "Show details for " + prod.name;
+                    sendToBackend(textInput.value);
+                };
+
+                card.innerHTML = `
+                    <div class="relative overflow-hidden rounded-lg mb-2 h-24">
+                        <img src="${prod.image}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition duration-300">
+                    </div>
+                    <h3 class="font-bold text-xs truncate text-white mb-1" title="${prod.name}">${prod.name}</h3>
+                    <div class="flex justify-between items-center mt-auto">
+                        <span class="text-blue-400 font-bold text-sm">₹${prod.price}</span>
+                        <div class="flex items-center text-yellow-400 text-xs gap-1">
+                            <i class="fa-solid fa-star"></i> 
+                            <span>${prod.rating}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = "flex justify-start w-full";
+            wrapper.appendChild(container);
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && textInput.value.trim()) {
+                const text = textInput.value;
+                window.speechSynthesis.cancel();
+                addMessage(text, 'user');
+                sendToBackend(text);
+                textInput.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
