@@ -1,4 +1,4 @@
-# Robodarshan - AI Voice Support Agent
+# AI Voice Support Agent
 
 ## 1. Setup Instructions
 
@@ -9,7 +9,7 @@
 ### Installation
 1.  **Clone the repository:**
     ```bash
-    git clone [https://github.com/YOUR_USERNAME/robodarshan-voice-agent.git](https://github.com/YOUR_USERNAME/robodarshan-voice-agent.git)
+    git clone https://github.com/sujal-kumar-jasti/ai-voice-assistant-for-customer_care.git
     cd robodarshan-voice-agent
     ```
 
