@@ -10,7 +10,7 @@
 1.  **Clone the repository:**
     ```bash
     git clone https://github.com/sujal-kumar-jasti/ai-voice-assistant-for-customer_care.git
-    cd robodarshan-voice-agent
+    cd ai-voice-assistant-for-customer_care
     ```
 
 2.  **Install dependencies:**
